@@ -64,6 +64,21 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!--
+            Flyway：把"建表"交给 Java 应用自己做。
+            启动时按 db/migration 下的 V1__xxx.sql 顺序执行，并在 flyway_schema_history 里记账，
+            所以重启不会重复建表（和手工跑 SQL 脚本最大的区别）。
+            flyway-mysql 是 MySQL 方言的独立模块，Flyway 10 起必须单独引，少引会启动报 "Unsupported Database"。
+        -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
         <!-- OpenAPI 3 文档（Boot 3 用 springdoc，不能用 springfox） -->
         <dependency>
             <groupId>org.springdoc</groupId>
