@@ -60,6 +60,23 @@ public class TaskService {
      */
     public PageResult<TaskResponse> page(long current, long size,
                                          String status, Long projectId, String keyword) {
+        return queryPage(current, size, status, projectId, keyword);
+    }
+
+    /**
+     * 查某个项目下的任务列表（项目详情页的"任务清单"）。
+     *
+     * <p>先校验项目存在，再查任务：项目不存在要返回 404，
+     * 不能返回一个空列表 —— 那会让调用方误以为"项目在，只是还没建任务"。
+     */
+    public PageResult<TaskResponse> pageByProject(Long projectId, long current, long size, String status) {
+        requireProject(projectId);
+        return queryPage(current, size, status, projectId, null);
+    }
+
+    /** 分页查询的唯一实现：上面两个方法只是入口不同，拼条件、算 total 的逻辑只有这一份 */
+    private PageResult<TaskResponse> queryPage(long current, long size,
+                                               String status, Long projectId, String keyword) {
         Page<Task> page = new Page<>(current, size);
 
         LambdaQueryWrapper<Task> wrapper = new LambdaQueryWrapper<Task>()

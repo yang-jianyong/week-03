@@ -150,10 +150,62 @@ class ProjectApiTest {
         assertThat(taskMapper.selectCount(null)).isZero();
     }
 
+    @Test
+    @DisplayName("项目下的任务列表：只返回本项目任务，total 是该项目下的总数")
+    void tasks_byProject_onlyOwnTasks() throws Exception {
+        Project a = newProject("项目A");
+        Project b = newProject("项目B");
+        projectMapper.insert(a);
+        projectMapper.insert(b);
+
+        taskMapper.insert(newTask(a.getId(), "A-任务1", "TODO"));
+        taskMapper.insert(newTask(a.getId(), "A-任务2", "DONE"));
+        taskMapper.insert(newTask(b.getId(), "B-任务1", "TODO"));
+
+        mvc.perform(get("/api/projects/" + a.getId() + "/tasks"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.records.length()").value(2))
+                .andExpect(jsonPath("$.data.records[*].projectId",
+                        org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is(a.getId().intValue()))));
+    }
+
+    @Test
+    @DisplayName("项目下的任务列表：status 过滤生效")
+    void tasks_byProject_filterByStatus() throws Exception {
+        Project project = newProject("项目C");
+        projectMapper.insert(project);
+
+        taskMapper.insert(newTask(project.getId(), "待办任务", "TODO"));
+        taskMapper.insert(newTask(project.getId(), "已完成任务", "DONE"));
+
+        mvc.perform(get("/api/projects/" + project.getId() + "/tasks").param("status", "DONE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[0].title").value("已完成任务"));
+    }
+
+    @Test
+    @DisplayName("项目下的任务列表：项目不存在 → 404（不是空列表），code=40403")
+    void tasks_projectNotFound_returns404() throws Exception {
+        mvc.perform(get("/api/projects/999999/tasks"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value(40403));
+    }
+
     private static Project newProject(String name) {
         Project project = new Project();
         project.setName(name);
         project.setDescription("测试用");
         return project;
+    }
+
+    private static Task newTask(Long projectId, String title, String status) {
+        Task task = new Task();
+        task.setProjectId(projectId);
+        task.setTitle(title);
+        task.setStatus(status);
+        return task;
     }
 }

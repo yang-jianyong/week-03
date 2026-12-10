@@ -8,7 +8,9 @@ import com.example.taskapi.dto.ProjectCreateRequest;
 import com.example.taskapi.dto.ProjectResponse;
 import com.example.taskapi.dto.ProjectUpdateRequest;
 import com.example.taskapi.dto.ProjectWithTaskRequest;
+import com.example.taskapi.dto.TaskResponse;
 import com.example.taskapi.service.ProjectService;
+import com.example.taskapi.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -39,9 +41,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final TaskService taskService;
 
-    public ProjectController(ProjectService projectService) {
+    public ProjectController(ProjectService projectService, TaskService taskService) {
         this.projectService = projectService;
+        this.taskService = taskService;
     }
 
     @Operation(summary = "新增项目", description = "name 唯一，重复会返回 409")
@@ -89,6 +93,20 @@ public class ProjectController {
     public ApiResponse<ProjectResponse> detail(
             @Parameter(description = "项目 ID", example = "1") @PathVariable Long id) {
         return ApiResponse.ok(projectService.find(id));
+    }
+
+    @Operation(summary = "查询项目下的任务列表", description = "项目不存在返回 404；可按状态过滤，分页")
+    @ApiResponses({
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "查询成功"),
+            @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "项目不存在")
+    })
+    @GetMapping("/{id}/tasks")
+    public ApiResponse<PageResult<TaskResponse>> tasks(
+            @Parameter(description = "项目 ID", example = "1") @PathVariable Long id,
+            @Parameter(description = "页码，从 1 开始") @RequestParam(defaultValue = "1") @Min(1) long page,
+            @Parameter(description = "每页条数，1-100") @RequestParam(defaultValue = "10") @Min(1) @Max(100) long size,
+            @Parameter(description = "任务状态过滤：TODO/DOING/DONE") @RequestParam(required = false) String status) {
+        return ApiResponse.ok(taskService.pageByProject(id, page, size, status));
     }
 
     @Operation(summary = "修改项目", description = "只传要改的字段")
