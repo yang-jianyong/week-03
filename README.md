@@ -24,16 +24,26 @@
 ## 快速开始
 
 ```bash
-# 1. 建库建表（会先 DROP 掉 task_api 和 task_api_test 两个库，本地教学库可放心执行）
-mysql -uroot -p < init.sql
-
-# 2. 构建（会自动跑 14 个测试，测试跑在 task_api_test 库）
+# 1. 构建（会自动跑 17 个测试，测试跑在 task_api_test 库）
 mvn clean package
 
-# 3. 启动
+# 2. 启动 —— 建库建表都在这一步自动完成，不需要手工跑任何 SQL
 java -jar target/task-api-0.3.0.jar
 # 或者：mvn spring-boot:run
 ```
+
+第一次启动时，控制台会出现这两行，说明表是应用自己建的：
+
+```
+Migrating schema `task_api` to version "1 - init schema"
+Successfully applied 1 migration to schema `task_api`, now at version v1
+```
+
+第二次启动变成 `Schema 'task_api' is up to date. No migration necessary.`，不会再重建一遍。
+
+> 建库靠 JDBC URL 上的 `createDatabaseIfNotExist=true`（库不存在时驱动自己建），
+> 建表靠 `src/main/resources/db/migration/V1__init_schema.sql`（Flyway 启动时执行）。
+> 想把库清空重来，再跑 `init.sql` 即可 —— 它现在只负责删库建库，表交给应用重建。
 
 启动后：
 
@@ -228,8 +238,8 @@ Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
 
 ```
 week03/
-├── init.sql                        建库建表（含 task_api_test）
-├── pom.xml                         Boot 3.5.16 + MP 3.5.19 + MySQL 驱动
+├── init.sql                        重置数据库：只建库，表由应用启动时创建
+├── pom.xml                         Boot 3.5.16 + MP 3.5.19 + MySQL 驱动 + Flyway
 ├── docs/
 │   ├── er.md                       ER 图与索引/外键取舍
 │   └── api-draft.md                接口契约（草稿，第 6 周会被 OpenAPI 取代）
@@ -246,9 +256,13 @@ week03/
     │   ├── model/                  Project / Task（可变实体）
     │   ├── service/                业务 + 事务
     │   └── validation/             自定义状态校验
+    ├── main/resources/
+    │   ├── application.yml         数据源 + Flyway 配置
+    │   └── db/migration/
+    │       └── V1__init_schema.sql 建表脚本（启动时自动执行）
     └── test/
-        ├── java/...                3 个测试类，14 个用例
-        └── resources/application.yml  指向 task_api_test
+        ├── java/...                3 个测试类，17 个用例
+        └── resources/application.yml  指向 task_api_test，同一套迁移脚本
 ```
 
 ## 常见问题
@@ -269,13 +283,13 @@ week03/
 
 | 清单要求 | 交付 |
 |---|---|
-| 个人功能分支 | 本仓库 `main` + 交付标签 `week-03` |
-| 建表 SQL、init.sql | `init.sql`（清库后可直接重建） |
+| 个人功能分支 | `feature/project-tasks`、`feature/flyway-schema` 两条，均已 `--no-ff` 合并回 `main` |
+| 建表 SQL、init.sql | `db/migration/V1__init_schema.sql`（应用启动自动执行），`init.sql` 负责重置库 |
 | 简单 ER 图 | `docs/er.md`（Mermaid） |
-| Project/Task CRUD | 11 个接口，见上表 |
-| 分页接口 | `GET /api/projects`、`GET /api/tasks` |
+| Project/Task CRUD | 12 个接口，见上表 |
+| 分页接口 | `GET /api/projects`、`GET /api/tasks`、`GET /api/projects/{id}/tasks` |
 | 事务场景 | 创建项目+首个任务、删除项目级联 |
-| 至少 8 个测试，含事务回滚 | 14 个，含 `ProjectTxTest` 回滚用例 |
-| 验收：清空库能重建表 | `DROP DATABASE` 后重跑 `init.sql` 已验证 |
-| 验收：CRUD 与分页正确 | 14 个测试 + `scripts/check-api.sh` |
+| 至少 8 个测试，含事务回滚 | 17 个，含 `ProjectTxTest` 回滚用例 |
+| 验收：清空库能重建表 | 删库后只启动应用即可重建，`flyway_schema_history` 留下 v1 记录 |
+| 验收：CRUD 与分页正确 | 17 个测试 + `scripts/check-api.sh` |
 | 验收：事务异常完整回滚 | 去掉注解测试即红，加上即绿（已实测） |
