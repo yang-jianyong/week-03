@@ -1,0 +1,44 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: task-api
+
+  # ===== 第 3 周的全部秘密就在这四行：把内存 Map 换成 MySQL =====
+  datasource:
+    url: jdbc:mysql://localhost:3306/task_api?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+    username: ${DB_USER:root}
+    # 本机教学库的默认密码。团队/生产环境请用环境变量 DB_PASSWORD 覆盖，不要把真实密码写进仓库
+    password: ${DB_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+mybatis-plus:
+  configuration:
+    # 下划线列名 -> 驼峰属性名（project_id -> projectId）。默认就是 true，写出来方便对照
+    map-underscore-to-camel-case: true
+    # 开发期把真实 SQL 打到控制台，学习期非常有用；上线换成 NoLoggingImpl 或只留 WARN
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      # 主键策略：数据库自增，对应表上的 AUTO_INCREMENT
+      id-type: auto
+
+app:
+  version: 0.3.0-week03
+
+# OpenAPI / Swagger UI
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+logging:
+  level:
+    com.example.taskapi: INFO
