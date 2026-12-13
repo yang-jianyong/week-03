@@ -194,6 +194,48 @@ class ProjectApiTest {
                 .andExpect(jsonPath("$.code").value(40403));
     }
 
+    @Test
+    @DisplayName("事务-接口层：项目 + 首个任务一起创建 → 201，两条记录同时落库")
+    void createWithFirstTask_throughHttp_ok() throws Exception {
+        mvc.perform(post("/api/projects/with-first-task")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"事务正常项目","description":"走 HTTP 接口","firstTaskTitle":"需求梳理"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.id").isNumber())
+                .andExpect(jsonPath("$.data.name").value("事务正常项目"));
+
+        assertThat(projectMapper.selectCount(null)).isEqualTo(1L);
+        assertThat(taskMapper.selectCount(null)).isEqualTo(1L);
+
+        Task firstTask = taskMapper.selectList(null).get(0);
+        assertThat(firstTask.getTitle()).isEqualTo("需求梳理");
+        assertThat(firstTask.getStatus()).isEqualTo("TODO");
+    }
+
+    @Test
+    @DisplayName("事务-接口层：首个任务标题空白 → 400，且项目一行都不留（insert 被回滚）")
+    void createWithFirstTask_throughHttp_blankTitleRollsBack() throws Exception {
+        // firstTaskTitle 只标了 @Size，所以能进 Service，在"项目已 insert"之后才失败
+        mvc.perform(post("/api/projects/with-first-task")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"半成品项目","description":"应该被一起回滚","firstTaskTitle":"   "}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40001))
+                .andExpect(jsonPath("$.message").value(
+                        org.hamcrest.Matchers.containsString("首个任务标题不能为空")));
+
+        // 关键断言：接口报了 400 之后，项目表必须是空的
+        assertThat(projectMapper.selectCount(null)).isZero();
+        assertThat(taskMapper.selectCount(null)).isZero();
+        assertThat(projectMapper.selectOne(
+                new LambdaQueryWrapper<Project>().eq(Project::getName, "半成品项目"))).isNull();
+    }
+
     private static Project newProject(String name) {
         Project project = new Project();
         project.setName(name);

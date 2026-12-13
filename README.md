@@ -24,7 +24,7 @@
 ## 快速开始
 
 ```bash
-# 1. 构建（会自动跑 31 个测试，测试跑在 task_api_test 库）
+# 1. 构建（会自动跑 33 个测试，测试跑在 task_api_test 库）
 mvn clean package
 
 # 2. 启动 —— 建库建表都在这一步自动完成，不需要手工跑任何 SQL
@@ -289,7 +289,7 @@ week03/
 | Project/Task CRUD | 12 个接口，见上表 |
 | 分页接口 | `GET /api/projects`、`GET /api/tasks`、`GET /api/projects/{id}/tasks` |
 | 事务场景 | 创建项目+首个任务、删除项目级联 |
-| 至少 8 个测试，含事务回滚 | 31 个，含 `ProjectTxTest` 回滚用例 |
+| 至少 8 个测试，含事务回滚 | 33 个，含 `ProjectTxTest` 2 个 + `ProjectApiTest` 接口层事务 2 个 |
 | 验收：清空库能重建表 | 删库后只启动应用即可重建，`flyway_schema_history` 留下 v1 记录 |
-| 验收：CRUD 与分页正确 | 31 个测试（`PagingApiTest` 6 + `TaskPageSearchTest` 8）+ `scripts/check-api.sh` |
+| 验收：CRUD 与分页正确 | 33 个测试（`PagingApiTest` 6 + `TaskPageSearchTest` 8）+ `scripts/check-api.sh` |
 | 验收：事务异常完整回滚 | 去掉注解测试即红，加上即绿（已实测） |
