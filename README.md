@@ -24,7 +24,7 @@
 ## 快速开始
 
 ```bash
-# 1. 构建（会自动跑 33 个测试，测试跑在 task_api_test 库）
+# 1. 构建（会自动跑 35 个测试，测试跑在 task_api_test 库）
 mvn clean package
 
 # 2. 启动 —— 建库建表都在这一步自动完成，不需要手工跑任何 SQL
@@ -217,14 +217,17 @@ expected: 0L
 ## 测试
 
 ```
-Tests run: 14, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 35, Failures: 0, Errors: 0, Skipped: 0
 ```
 
 | 类 | 数量 | 覆盖 |
 |---|---|---|
-| `ProjectApiTest` | 6 | 创建 201 / 重名 409 / 分页 total 与 size / 详情 404 / 部分更新保留其它字段 / 删除级联 |
-| `TaskApiTest` | 6 | 创建默认 TODO / 空标题 400 / 父项目不存在 404 / 按状态筛选 / 部分更新 / 删除 404 |
+| `ProjectApiTest` | 11 | 创建 201 / 重名 409 / 分页 total 与 size / 详情 404 / 部分更新保留其它字段 / 删除级联 / 项目任务列表 / 事务接口层 2 个 |
 | `ProjectTxTest` | 2 | **事务回滚**（清单要求的那一个）、事务两步都成功 |
+| `TaskApiTest` | 6 | 创建默认 TODO / 空标题 400 / 父项目不存在 404 / 按状态筛选 / 部分更新 / 删除 404 |
+| `PagingApiTest` | 6 | 默认 page/size / 返回结构恰好 4 字段 / 切片不重不漏 / total 恒定 / 参数越界 400 / 空表 |
+| `TaskPageSearchTest` | 8 | 关键字收窄 total / 翻页不重不漏 / 状态+关键字 / 空串忽略 / 无结果 / 越界页 / 参数校验 / 项目隔离 |
+| `ActuatorHealthTest` | 2 | `/actuator/health` 200 且 `status=UP` / 未暴露的 `/actuator/info` 404 |
 
 测试跑在 `task_api_test` 库上，`@BeforeEach` 清表，不碰开发库。
 
@@ -279,6 +282,24 @@ week03/
 | 删除项目后任务还在 | 没加 `@Transactional`，第一次删成功第二次失败 | 检查注解是否生效 |
 | id 跳号（回滚后 id 不连续） | `AUTO_INCREMENT` 不参与回滚 | 正常现象，不是 bug |
 
+## 分支与 PR 审查
+
+功能一律走「拉分支 → 提交 → push → 开 PR → 审查 → 合并」，主干上保留合并节点：
+
+| PR | 分支 | 内容 | 合并提交 |
+|---|---|---|---|
+| #1 | `feature/actuator-health` | actuator 健康检查 + 2 个契约测试 | `a790104` |
+
+审查规则（GitHub 的硬限制）：**不能 approve 自己开的 PR**，`Review changes → Approve` 必须由另一个账号（协作者/师兄）提交；自己只能留 `Comment` 级审查。没有第二人时，在 PR 描述里贴「自审清单」（改动范围 / 测试证据 / 影响面 / 回滚方式），并如实标注为自审，不能写成"已审查"。
+
+本地如何验收 PR：
+
+```bash
+git log --first-parent --oneline      # 主干上每个 merge 提交 = 一次已合并的 PR
+git show --stat <merge>               # 等价于 PR 页的 Files changed 概览
+git diff <merge>^1 <merge>            # 等价于 Files changed 的逐行 diff
+```
+
 ## 与清单的对照
 
 | 清单要求 | 交付 |
@@ -289,7 +310,7 @@ week03/
 | Project/Task CRUD | 12 个接口，见上表 |
 | 分页接口 | `GET /api/projects`、`GET /api/tasks`、`GET /api/projects/{id}/tasks` |
 | 事务场景 | 创建项目+首个任务、删除项目级联 |
-| 至少 8 个测试，含事务回滚 | 33 个，含 `ProjectTxTest` 2 个 + `ProjectApiTest` 接口层事务 2 个 |
+| 至少 8 个测试，含事务回滚 | 35 个，含 `ProjectTxTest` 2 个 + `ProjectApiTest` 接口层事务 2 个 |
 | 验收：清空库能重建表 | 删库后只启动应用即可重建，`flyway_schema_history` 留下 v1 记录 |
-| 验收：CRUD 与分页正确 | 33 个测试（`PagingApiTest` 6 + `TaskPageSearchTest` 8）+ `scripts/check-api.sh` |
+| 验收：CRUD 与分页正确 | 35 个测试（`PagingApiTest` 6 + `TaskPageSearchTest` 8）+ `scripts/check-api.sh` |
 | 验收：事务异常完整回滚 | 去掉注解测试即红，加上即绿（已实测） |
